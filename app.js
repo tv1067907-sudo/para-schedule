@@ -1,96 +1,232 @@
 const $ = id => document.getElementById(id);
 const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const dayNames = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
 const slots = ['08:30', '10:10', '12:10', '13:50', '15:30'];
+const ends = ['10:00', '11:40', '13:40', '15:20', '17:00'];
 const timezone = 'Europe/Samara';
-let data;
-try { data = JSON.parse(localStorage.getItem('para')) || {}; } catch { data = {}; }
-if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
-data.week = data.week && typeof data.week === 'object' ? data.week : {};
-data.counts = data.counts && typeof data.counts === 'object' ? data.counts : {};
-// Preserve all previously filled slots when migrating from the five-row grid.
-for (let day = 0; day < 7; day++) {
-  const filled = Object.entries(data.week[day] || {}).filter(([, value]) => Array.isArray(value) && value.some(Boolean)).map(([index]) => Number(index) + 1);
-  data.counts[day] = Math.min(5, Math.max(1, Number(data.counts[day]) || 1, ...filled));
+const DAY = 86400000;
+const weekNames = { above: 'Над чертой', below: 'Под чертой' };
+// The student confirmed that the week starting 7 December 2026 is below the line.
+const anchorMonday = Date.UTC(2026, 11, 7);
+function blankLesson() { return { kind: 'class', subject: '', room: '' }; }
+function dayIndex(date) { return (date.getUTCDay() + 6) % 7; }
+function monday(date) { return new Date(date.getTime() - dayIndex(date) * DAY); }
+function addDays(date, amount) { return new Date(date.getTime() + amount * DAY); }
+function dateKey(date) { return date.toISOString().slice(0, 10); }
+function todayDate() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone, year: 'numeric', month: 'numeric', day: 'numeric'
+  }).formatToParts(new Date()).map(part => [part.type, part.value]));
+  return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
 }
-// Old automatic estimates are superseded by an explicit user-entered duration.
-delete data.travel;
-delete data.address;
-let selected = today();
-function today() {
-  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(new Date());
-  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday);
+function weekType(date) {
+  const difference = Math.round((monday(date).getTime() - anchorMonday) / (7 * DAY));
+  return ((difference % 2) + 2) % 2 === 0 ? 'below' : 'above';
+}
+function normalizeLesson(value) {
+  if (Array.isArray(value)) return { kind: 'class', subject: String(value[0] || ''), room: String(value[1] || '') };
+  return {
+    kind: ['class', 'gap', 'none'].includes(value?.kind) ? value.kind : 'class',
+    subject: typeof value?.subject === 'string' ? value.subject : '',
+    room: typeof value?.room === 'string' ? value.room : ''
+  };
+}
+function migrateData(stored) {
+  const result = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  const schedules = {};
+  for (const type of ['above', 'below']) {
+    schedules[type] = {};
+    for (let day = 0; day < 7; day++) {
+      const existing = result.schedules?.[type]?.[day];
+      if (Array.isArray(existing) && existing.length) {
+        schedules[type][day] = existing.slice(0, slots.length).map(normalizeLesson);
+      } else {
+        const old = result.week?.[day] || {};
+        const filled = Object.entries(old).filter(([, value]) => Array.isArray(value) && value.some(Boolean)).map(([index]) => Number(index) + 1).filter(Number.isFinite);
+        const count = Math.min(slots.length, Math.max(1, Number(result.counts?.[day]) || 1, ...filled));
+        schedules[type][day] = Array.from({ length: count }, (_, index) => normalizeLesson(old[index]));
+      }
+    }
+  }
+  result.schedules = schedules;
+  delete result.week;
+  delete result.counts;
+  delete result.address;
+  delete result.travel;
+  result.version = 2;
+  return result;
+}
+let stored;
+try { stored = JSON.parse(localStorage.getItem('para')); } catch {}
+const data = migrateData(stored);
+const initialDate = todayDate();
+const initialView = dayIndex(initialDate) === 6 ? addDays(initialDate, 1) : initialDate;
+let selectedMonday = monday(initialView);
+let selectedDay = dayIndex(initialView);
+let arrivalSlot = 'auto';
+function selectedDate() { return addDays(selectedMonday, selectedDay); }
+function selectedLessons() { return data.schedules[weekType(selectedDate())][selectedDay]; }
+function dateLabel(date) {
+  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(date);
+}
+function relativeDate(date) {
+  const distance = Math.round((date - todayDate()) / DAY);
+  if (distance === 0) return 'Сегодня';
+  if (distance === 1) return 'Завтра';
+  if (distance === -1) return 'Вчера';
+  return dateLabel(date);
 }
 function save() {
   try { localStorage.setItem('para', JSON.stringify(data)); }
   catch { $('status').textContent = 'Не удалось сохранить данные в браузере.'; }
 }
-function render() {
+function availableClasses(lessons) {
+  return lessons.flatMap((lesson, index) => lesson.kind === 'class' && lesson.subject.trim() ? [{ ...lesson, index }] : []);
+}
+function departureFor(date, index, duration) {
+  const [hours, minutes] = slots[index].split(':').map(Number);
+  const departureMinutes = hours * 60 + minutes - duration - 15;
+  const offset = Math.floor(departureMinutes / 1440);
+  const normalized = ((departureMinutes % 1440) + 1440) % 1440;
+  return {
+    date: addDays(date, offset),
+    time: `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`
+  };
+}
+function renderArrivalOptions() {
+  const select = $('arrival');
+  const classes = availableClasses(selectedLessons());
+  if (arrivalSlot !== 'auto' && !classes.some(lesson => String(lesson.index) === arrivalSlot)) arrivalSlot = 'auto';
+  select.replaceChildren();
+  const auto = document.createElement('option');
+  auto.value = 'auto';
+  auto.textContent = classes.length ? 'К первой паре по расписанию' : 'Сначала добавьте предмет';
+  select.append(auto);
+  classes.forEach(lesson => {
+    const option = document.createElement('option');
+    option.value = String(lesson.index);
+    option.textContent = `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}`;
+    select.append(option);
+  });
+  select.value = arrivalSlot;
+  select.disabled = !classes.length;
+}
+function renderHeader() {
+  const type = weekType(selectedDate());
+  $('week-range').textContent = `${dateLabel(selectedMonday)} — ${dateLabel(addDays(selectedMonday, 6))}`;
+  const current = monday(todayDate()).getTime() === selectedMonday.getTime();
+  $('week-caption').textContent = `${weekNames[type]} · ${current ? 'текущая неделя' : 'повторяется каждые 2 недели'}`;
+  for (const name of ['above', 'below']) {
+    const button = $('week-' + name);
+    button.className = name === type ? 'active' : '';
+    button.setAttribute('aria-pressed', String(name === type));
+  }
   $('tabs').replaceChildren(...days.map((name, day) => {
     const button = document.createElement('button');
-    button.textContent = name;
-    button.className = day === selected ? 'active' : '';
-    button.onclick = () => { selected = day; render(); };
+    const date = addDays(selectedMonday, day);
+    button.textContent = `${name} ${date.getUTCDate()}`;
+    button.setAttribute('aria-label', `${dayNames[day]}, ${dateLabel(date)}`);
+    button.setAttribute('aria-pressed', String(day === selectedDay));
+    button.className = day === selectedDay ? 'active' : '';
+    button.onclick = () => { selectedDay = day; arrivalSlot = 'auto'; render(); };
     return button;
   }));
-  const rows = [];
-  for (let index = 0; index < data.counts[selected]; index++) {
-    const row = document.createElement('tr');
-    const time = document.createElement('td');
-    time.textContent = slots[index];
-    const label = document.createElement('small');
-    label.textContent = `${index + 1} пара`;
-    time.append(label);
-    if (index === data.counts[selected] - 1 && index > 0) {
-      const remove = document.createElement('button');
-      remove.textContent = 'Убрать';
-      remove.className = 'remove-class';
-      remove.setAttribute('aria-label', `Убрать ${index + 1} пару`);
-      remove.onclick = () => {
-        const value = data.week[selected]?.[index];
-        if (value?.some(Boolean) && !confirm('Удалить последнюю пару вместе с предметом и аудиторией?')) return;
-        delete data.week[selected]?.[index];
-        data.counts[selected]--;
-        save(); render();
-      };
-      time.append(remove);
-    }
-    row.append(time);
-    ['Предмет', 'Кабинет'].forEach((name, field) => {
-      const cell = document.createElement('td');
-      const input = document.createElement('input');
-      input.placeholder = name;
-      input.setAttribute('aria-label', `${name}, ${index + 1} пара`);
-      input.maxLength = field ? 30 : 100;
-      input.value = data.week[selected]?.[index]?.[field] || '';
-      input.oninput = () => {
-        data.week[selected] ??= {};
-        data.week[selected][index] ??= ['', ''];
-        data.week[selected][index][field] = input.value.trim();
-        save(); digest();
-      };
-      cell.append(input); row.append(cell);
-    });
-    rows.push(row);
-  }
-  $('rows').replaceChildren(...rows);
-  $('add-class').disabled = data.counts[selected] >= slots.length;
-  $('add-class').textContent = data.counts[selected] >= slots.length ? 'Добавлены все 5 пар' : '＋ Добавить пару';
-  digest();
+  $('selected-day').textContent = `${relativeDate(selectedDate())} · ${dayNames[selectedDay]}, ${dateLabel(selectedDate())}`;
 }
-$('add-class').onclick = () => {
-  if (data.counts[selected] < slots.length) { data.counts[selected]++; save(); render(); }
-};
+function renderRows() {
+  const lessons = selectedLessons();
+  const rows = lessons.map((lesson, index) => {
+    const row = document.createElement('div');
+    row.className = `lesson-row lesson-${lesson.kind}`;
+    const time = document.createElement('div');
+    time.className = 'lesson-time';
+    const number = document.createElement('strong');
+    number.textContent = `${index + 1} пара`;
+    const hours = document.createElement('small');
+    hours.textContent = `${slots[index]}–${ends[index]}`;
+    time.append(number, hours);
+    const content = document.createElement('div');
+    content.className = 'lesson-content';
+    const kind = document.createElement('select');
+    kind.className = 'lesson-kind';
+    kind.setAttribute('aria-label', `Статус ${index + 1} пары`);
+    for (const [value, label] of [['class', 'Пара'], ['gap', 'Окно'], ['none', 'Нет пары']]) {
+      const option = document.createElement('option');
+      option.value = value; option.textContent = label; kind.append(option);
+    }
+    kind.value = lesson.kind;
+    kind.onchange = () => { lesson.kind = kind.value; save(); renderRows(); digest(); };
+    content.append(kind);
+    if (lesson.kind === 'class') {
+      const fields = document.createElement('div');
+      fields.className = 'lesson-fields';
+      for (const [field, placeholder, limit] of [['subject', 'Название предмета', 100], ['room', 'Кабинет', 30]]) {
+        const input = document.createElement('input');
+        input.placeholder = placeholder; input.maxLength = limit; input.value = lesson[field];
+        input.setAttribute('aria-label', `${placeholder}, ${index + 1} пара`);
+        input.oninput = () => { lesson[field] = input.value.trim(); save(); digest(); };
+        fields.append(input);
+      }
+      content.append(fields);
+    } else {
+      const note = document.createElement('p');
+      note.className = 'slot-message';
+      note.textContent = lesson.kind === 'gap' ? 'Свободное время между занятиями' : 'Занятия в этом слоте нет';
+      content.append(note);
+    }
+    row.append(time, content);
+    if (index === lessons.length - 1 && index > 0) {
+      const remove = document.createElement('button');
+      remove.className = 'remove-class'; remove.textContent = 'Убрать слот';
+      remove.setAttribute('aria-label', `Убрать ${index + 1} слот`);
+      remove.onclick = () => {
+        if ((lesson.subject || lesson.room) && !confirm('Удалить последний слот вместе с предметом и аудиторией?')) return;
+        lessons.pop(); save(); renderRows(); digest();
+      };
+      content.append(remove);
+    }
+    return row;
+  });
+  $('rows').replaceChildren(...rows);
+  $('add-class').disabled = lessons.length >= slots.length;
+  $('add-class').textContent = lessons.length >= slots.length ? 'Добавлены все 5 слотов' : '＋ Добавить слот пары';
+}
 function digest() {
-  const classes = Object.entries(data.week[today()] || {}).filter(([index, value]) => Number(index) < data.counts[today()] && value?.[0]);
-  $('summary').textContent = classes.length ? classes.map(([index, value]) => `${slots[index]} · ${value[0]}${value[1] ? ' · ауд. ' + value[1] : ''}`).join(' / ') : 'Сегодня пар нет. Время для себя или самостоятельной работы.';
+  renderArrivalOptions();
+  const date = selectedDate();
+  const classes = availableClasses(selectedLessons());
+  $('greeting').textContent = `План · ${relativeDate(date).toLowerCase()}`;
+  $('plan-date').textContent = `${dayNames[selectedDay]}, ${dateLabel(date)} · ${weekNames[weekType(date)]}`;
+  $('summary').textContent = classes.length ? classes.map(lesson => `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}${lesson.room ? ' · ауд. ' + lesson.room : ''}`).join(' / ') : 'На выбранный день занятий нет. Добавьте предмет в слот со статусом «Пара».';
   const duration = Number(data.journeyMinutes);
-  $('travel').textContent = duration > 0 ? `${duration} мин` : '—';
-  if (classes.length && duration > 0) {
-    const first = slots[classes[0][0]].split(':').map(Number);
-    const leave = first[0] * 60 + first[1] - duration - 15;
-    const clock = ((leave % 1440) + 1440) % 1440;
-    $('leave').textContent = `${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}${leave < 0 ? ' накануне' : ''}`;
-  } else $('leave').textContent = '—';
+  const validDuration = Number.isInteger(duration) && duration >= 1 && duration <= 360;
+  $('travel').textContent = validDuration ? `${duration} мин` : '—';
+  const target = arrivalSlot === 'auto' ? classes[0] : classes.find(lesson => String(lesson.index) === arrivalSlot);
+  if (target && validDuration) {
+    const leave = departureFor(date, target.index, duration);
+    $('leave').textContent = leave.time;
+    $('leave-date').textContent = `${relativeDate(leave.date)}, ${dateLabel(leave.date)}`;
+    $('departure-note').textContent = `К ${target.index + 1} паре в ${slots[target.index]} · ${target.subject} · запас 15 минут`;
+  } else {
+    $('leave').textContent = '—';
+    $('leave-date').textContent = relativeDate(date);
+    $('departure-note').textContent = classes.length ? 'Укажите время в пути, чтобы рассчитать выход.' : 'Для расчёта выхода добавьте занятие на выбранный день.';
+  }
+}
+function render() { renderHeader(); renderRows(); digest(); }
+$('add-class').onclick = () => {
+  const lessons = selectedLessons();
+  if (lessons.length < slots.length) { lessons.push(blankLesson()); save(); renderRows(); digest(); }
+};
+$('arrival').onchange = () => { arrivalSlot = $('arrival').value; digest(); };
+$('previous-week').onclick = () => { selectedMonday = addDays(selectedMonday, -7); arrivalSlot = 'auto'; render(); };
+$('next-week').onclick = () => { selectedMonday = addDays(selectedMonday, 7); arrivalSlot = 'auto'; render(); };
+$('go-today').onclick = () => { const date = todayDate(); selectedMonday = monday(date); selectedDay = dayIndex(date); arrivalSlot = 'auto'; render(); };
+for (const type of ['above', 'below']) {
+  $('week-' + type).onclick = () => {
+    if (weekType(selectedMonday) !== type) selectedMonday = addDays(selectedMonday, 7);
+    arrivalSlot = 'auto'; render();
+  };
 }
 $('journey').value = data.journeyMinutes || '';
 $('journey').oninput = () => {
@@ -153,6 +289,8 @@ function updateClock() {
 }
 render(); save(); updateClock(); loadWeather();
 setInterval(updateClock, 1000);
-setInterval(digest, 60000);
+setInterval(() => { renderHeader(); digest(); }, 60000);
 setInterval(loadWeather, 15 * 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateClock(); digest(); loadWeather(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { updateClock(); renderHeader(); digest(); loadWeather(); }
+});
