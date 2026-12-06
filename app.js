@@ -14,6 +14,7 @@ for (let day = 0; day < 7; day++) {
 }
 // Old automatic estimates are superseded by an explicit user-entered duration.
 delete data.travel;
+delete data.address;
 let selected = today();
 function today() {
   const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(new Date());
@@ -101,13 +102,20 @@ $('journey').oninput = () => {
   data.journeyMinutes = valid ? value : null;
   save(); digest();
 };
-function updateMap() {
-  $('map').href = 'https://yandex.ru/maps/?mode=routes&rtext=' + encodeURIComponent('Ижевск, ' + (data.address || '') + '~Ижевск, ИжГТУ');
+function updateThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme-toggle').setAttribute('aria-pressed', String(dark));
+  $('theme-toggle').setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+  $('theme-icon').textContent = dark ? '☀' : '☾';
+  $('theme-label').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
 }
-$('address').value = data.address || '';
-$('address').oninput = () => { data.address = $('address').value; save(); updateMap(); };
-$('address-help').textContent = 'Например: Клубная, 48. Уточните адрес и корпус в Картах.';
-updateMap();
+$('theme-toggle').onclick = () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('para-theme', theme); } catch {}
+  updateThemeButton();
+};
+updateThemeButton();
 const weatherCodes = {
   0: ['☀️', 'Ясно'], 1: ['🌤️', 'Преимущественно ясно'], 2: ['⛅', 'Переменная облачность'], 3: ['☁️', 'Пасмурно'],
   45: ['🌫️', 'Туман'], 48: ['🌫️', 'Изморозь'], 51: ['🌦️', 'Слабая морось'], 53: ['🌦️', 'Морось'], 55: ['🌧️', 'Сильная морось'],

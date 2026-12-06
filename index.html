@@ -1,1 +1,174 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пара • Твой день в порядке</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#202d3a;font:16px system-ui}header{background:white;border-bottom:1px solid #e5e8ed;padding:24px 6%;display:flex;justify-content:space-between}.logo{font-size:26px;font-weight:800;color:#41715e}main{max-width:1180px;margin:45px auto;padding:0 24px}small,.muted{color:#7c8793}h1{font-size:38px;margin:8px 0}h2{font-size:20px}.grid{display:grid;grid-template-columns:2fr 1fr;gap:24px}.card{background:white;border:1px solid #e5e8ed;border-radius:20px;padding:26px;margin:24px 0}.hero{background:#e5efe7}.stats{display:flex;gap:35px;margin-top:24px}.stats b{display:block;font-size:27px}.tabs{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:10px;padding:12px 17px;cursor:pointer;background:#edf1f4;color:#33453e}button.active,button.primary{background:#41715e;color:white}input,select{width:100%;padding:12px;border:1px solid #dce2e5;border-radius:9px;background:white;color:#24332c;font:inherit}label{display:block;font-size:13px;margin:16px 0 7px}table{width:100%;border-collapse:collapse}td{padding:14px 6px;border-bottom:1px solid #edf0f2}td:first-child{width:110px}td small{display:block}td:last-child{width:100px}a{color:#41715e}#status{font-size:13px;color:#557963}footer{font-size:13px;color:#7c8793;padding:20px 0}@media(max-width:800px){.grid{grid-template-columns:1fr}h1{font-size:29px}main{margin:24px auto;padding:0 14px}.card{padding:18px}.stats{gap:20px}td{padding:10px 3px}input{font-size:14px}}.stats{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px}.stats>div{padding:16px;background:#ffffff80;border-radius:12px}.stats b{margin:8px 0;font-size:24px}input[aria-invalid="true"]{border-color:#b34242}#status.error{color:#a52e2e}@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stats>div:first-child{grid-column:1/-1}}.date-time{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.clock{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #dce7df;border-radius:12px;background:#fff}.clock time{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;color:#41715e}.clock-dot{width:7px;height:7px;border-radius:50%;background:#41715e}@media(max-width:480px){.date-time{align-items:flex-start;flex-direction:column}.clock{padding:8px 12px}}.remove-class{padding:7px;background:#f8eaea;color:#9c4040;margin-top:8px;font-size:12px}.stats small{display:block}.stats>div:first-child{min-width:0}#weather{font-size:30px}#weather-condition{font-size:16px;color:#3c5747;margin:5px 0}#add-class:disabled{opacity:.5;cursor:default}@media(max-width:600px){td:first-child{width:75px}td:last-child{width:90px}td input{min-width:0}.logo span{display:none}}</style><header><div class="logo">◒ пара<span style="font-size:13px;color:#87938d;margin-left:18px">Студенческий планер</span></div><small>Ижевск · ИжГТУ</small></header><main><div class="date-time"><small id="date"></small><div class="clock"><span class="clock-dot" aria-hidden="true"></span><time id="clock" aria-label="Текущее время в Ижевске">--:--:--</time><small>Ижевск · UTC+4</small></div></div><h1>Твой день в порядке.</h1><p class="muted">Пары, погода и дорога — всё в одном месте.</p><div class="grid"><section><div class="card hero"><small>☀ УТРЕННИЙ ДАЙДЖЕСТ</small><h2 id="greeting">План на сегодня</h2><p id="summary">Добавь предметы в расписание, чтобы спланировать утро.</p><div class="stats"><div><small>Погода в Ижевске · сегодня</small><b id="weather">Загрузка…</b><small id="weather-condition"></small><small id="weather-detail">Загружаем прогноз…</small></div><div><small>В пути · задано вами</small><b id="travel">—</b></div><div><small>Выйти в</small><b id="leave">—</b></div></div><p><small>Время выхода включает запас 15 минут.</small></p></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Моё расписание</h2><small>Сохраняется автоматически</small></div><div class="tabs" id="tabs"></div><table><tbody id="rows"></tbody></table><button id="add-class" type="button" class="primary" style="margin-top:18px">＋ Добавить пару</button><p class="muted" style="font-size:12px">Фиксированные учебные слоты: 08:30–10:00, 10:10–11:40, 12:10–13:40, 13:50–15:20, 15:30–17:00. Уточните звонки своего факультета.</p></div></section><aside><div class="card"><h2>⌖ Дорога в университет</h2><label>Твой домашний адрес в Ижевске</label><input aria-describedby="address-help status" id="address" placeholder="Улица, дом" maxlength="180"><small id="address-help">Например: Пушкинская, 10. Адрес проверяется при расчёте.</small><label>Университет</label><select><option>ИжГТУ · главный корпус</option></select><label for="journey">Время в пути, минут</label><input id="journey" type="number" min="1" max="360" step="1" placeholder="Например, 45"><p class="muted" style="font-size:13px">Посмотрите свой маршрут в Картах и укажите время поездки. К нему добавим 15 минут запаса.</p><p id="status" aria-live="polite"></p><a id="map" target="_blank" rel="noopener">Открыть в Яндекс Картах ↗</a></div></aside></div><footer>Пара · Учись спокойно. Данные профиля хранятся только в этом браузере.</footer></main><script src="app.js"></script></html>
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#41715e">
+  <title>Пара • Твой день в порядке</title>
+  <script>
+    try {
+      if (localStorage.getItem('para-theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f1f5f0;
+      --text: #213b2d;
+      --muted: #647568;
+      --surface: #ffffff;
+      --border: #dfe7df;
+      --hero: #dcebdd;
+      --stat: #f4f8f2;
+      --accent: #41715e;
+      --on-accent: #ffffff;
+      --button: #edf2ed;
+      --field: #ffffff;
+      --field-border: #cedbcf;
+      --error: #9c4040;
+      --error-bg: #f8eaea;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #141d18;
+      --text: #e6efe7;
+      --muted: #a8bbae;
+      --surface: #1d2b22;
+      --border: #36493c;
+      --hero: #263d2e;
+      --stat: #1d3024;
+      --accent: #a5d4b8;
+      --on-accent: #163222;
+      --button: #2a3c30;
+      --field: #18271e;
+      --field-border: #4a6050;
+      --error: #f3b4b4;
+      --error-bg: #4b2b30;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 16px system-ui, sans-serif; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 6%; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .logo { font-size: 26px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .logo span { font-size: 14px; color: var(--muted); margin-left: 18px; font-weight: 400; }
+    .header-actions { display: flex; align-items: center; gap: 18px; }
+    .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); min-height: 44px; font-size: 14px; white-space: nowrap; }
+    main { max-width: 1180px; margin: 40px auto; padding: 0 24px; }
+    small, .muted { color: var(--muted); }
+    small { font-size: 14px; }
+    h1 { font-size: 44px; margin: 10px 0; letter-spacing: -1px; }
+    h2 { font-size: 20px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin: 24px 0; }
+    .hero { background: var(--hero); }
+    .stats { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin-top: 24px; }
+    .stats > div { min-width: 0; padding: 16px; background: var(--stat); border-radius: 12px; }
+    .stats small { display: block; }
+    .stats b { display: block; margin: 8px 0; font-size: 24px; }
+    #weather { font-size: 30px; }
+    #weather-condition { font-size: 16px; color: var(--text); margin: 5px 0; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { border: 0; border-radius: 10px; padding: 12px 17px; cursor: pointer; background: var(--button); color: var(--text); font: inherit; }
+    button.active, button.primary { background: var(--accent); color: var(--on-accent); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    button:disabled { opacity: .5; cursor: default; }
+    input { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--field-border); border-radius: 9px; background: var(--field); color: var(--text); font: inherit; }
+    input:invalid { border-color: var(--error); }
+    label { display: block; font-size: 14px; margin: 16px 0 7px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    td { padding: 14px 6px; border-bottom: 1px solid var(--border); }
+    td:first-child { width: 110px; }
+    td small { display: block; }
+    td:last-child { width: 110px; }
+    .remove-class { padding: 7px; background: var(--error-bg); color: var(--error); margin-top: 8px; font-size: 13px; }
+    #add-class { margin-top: 18px; }
+    .schedule-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .slots-note { font-size: 13px; line-height: 1.6; }
+    .journey-note { font-size: 14px; line-height: 1.6; }
+    #status { font-size: 14px; color: var(--error); }
+    footer { font-size: 13px; color: var(--muted); padding: 20px 0; }
+    .date-time { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .clock { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .clock time { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .clock-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; gap: 0; }
+      h1 { font-size: 32px; }
+      main { margin: 24px auto; padding: 0 14px; }
+      .card { padding: 18px; }
+      td { padding: 10px 3px; }
+      input { font-size: 16px; }
+      .logo span { display: none; }
+    }
+    @media (max-width: 600px) {
+      header { padding: 14px; }
+      .header-actions { gap: 8px; }
+      .header-actions > small { display: none; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stats > div:first-child { grid-column: 1 / -1; }
+      td:first-child { width: 75px; }
+      td:last-child { width: 90px; }
+      .schedule-heading { align-items: flex-start; flex-direction: column; gap: 0; margin-bottom: 16px; }
+      .schedule-heading h2 { margin-bottom: 8px; }
+    }
+    @media (max-width: 480px) {
+      .date-time { align-items: flex-start; flex-direction: column; }
+      .clock { padding: 8px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">◒ пара<span>Студенческий планер</span></div>
+    <div class="header-actions">
+      <small>Ижевск · ИжГТУ</small>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Включить тёмную тему">
+        <span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Тёмная тема</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="date-time">
+      <small id="date"></small>
+      <div class="clock"><span class="clock-dot" aria-hidden="true"></span><time id="clock" aria-label="Текущее время в Ижевске">--:--:--</time><small>Ижевск · UTC+4</small></div>
+    </div>
+    <h1>Твой день в порядке.</h1>
+    <p class="muted">Пары, погода и дорога — всё в одном месте.</p>
+    <div class="grid">
+      <section>
+        <div class="card hero">
+          <small>☀ УТРЕННИЙ ДАЙДЖЕСТ</small>
+          <h2 id="greeting">План на сегодня</h2>
+          <p id="summary">Добавь предметы в расписание, чтобы спланировать утро.</p>
+          <div class="stats">
+            <div><small>Погода в Ижевске · сегодня</small><b id="weather">Загрузка…</b><small id="weather-condition"></small><small id="weather-detail">Загружаем прогноз…</small></div>
+            <div><small>В пути · задано вами</small><b id="travel">—</b></div>
+            <div><small>Выйти в</small><b id="leave">—</b></div>
+          </div>
+          <p><small>Время выхода включает запас 15 минут.</small></p>
+        </div>
+        <div class="card">
+          <div class="schedule-heading"><h2>Моё расписание</h2><small>Сохраняется автоматически</small></div>
+          <div class="tabs" id="tabs"></div>
+          <table><tbody id="rows"></tbody></table>
+          <button id="add-class" type="button" class="primary">＋ Добавить пару</button>
+          <p class="muted slots-note">Фиксированные учебные слоты: 08:30–10:00, 10:10–11:40, 12:10–13:40, 13:50–15:20, 15:30–17:00. Уточните звонки своего факультета.</p>
+        </div>
+      </section>
+      <aside>
+        <div class="card">
+          <small>ИжГТУ</small>
+          <h2>Когда выходить</h2>
+          <label for="journey">Сколько минут занимает дорога?</label>
+          <input id="journey" type="number" min="1" max="360" step="1" placeholder="Например, 45" aria-describedby="journey-help status">
+          <p id="journey-help" class="muted journey-note">Укажи привычное время в пути до университета. Добавим 15 минут запаса и рассчитаем, когда выйти к первой паре.</p>
+          <p id="status" aria-live="polite"></p>
+        </div>
+      </aside>
+    </div>
+    <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
