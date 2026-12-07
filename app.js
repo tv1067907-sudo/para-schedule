@@ -63,7 +63,6 @@ const initialDate = todayDate();
 const initialView = dayIndex(initialDate) === 6 ? addDays(initialDate, 1) : initialDate;
 let selectedMonday = monday(initialView);
 let selectedDay = dayIndex(initialView);
-let arrivalSlot = 'auto';
 function selectedDate() { return addDays(selectedMonday, selectedDay); }
 function selectedLessons() { return data.schedules[weekType(selectedDate())][selectedDay]; }
 function dateLabel(date) {
@@ -93,24 +92,6 @@ function departureFor(date, index, duration) {
     time: `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`
   };
 }
-function renderArrivalOptions() {
-  const select = $('arrival');
-  const classes = availableClasses(selectedLessons());
-  if (arrivalSlot !== 'auto' && !classes.some(lesson => String(lesson.index) === arrivalSlot)) arrivalSlot = 'auto';
-  select.replaceChildren();
-  const auto = document.createElement('option');
-  auto.value = 'auto';
-  auto.textContent = classes.length ? 'К первой паре по расписанию' : 'Сначала добавьте предмет';
-  select.append(auto);
-  classes.forEach(lesson => {
-    const option = document.createElement('option');
-    option.value = String(lesson.index);
-    option.textContent = `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}`;
-    select.append(option);
-  });
-  select.value = arrivalSlot;
-  select.disabled = !classes.length;
-}
 function renderHeader() {
   const type = weekType(selectedDate());
   $('week-range').textContent = `${dateLabel(selectedMonday)} — ${dateLabel(addDays(selectedMonday, 6))}`;
@@ -128,7 +109,7 @@ function renderHeader() {
     button.setAttribute('aria-label', `${dayNames[day]}, ${dateLabel(date)}`);
     button.setAttribute('aria-pressed', String(day === selectedDay));
     button.className = day === selectedDay ? 'active' : '';
-    button.onclick = () => { selectedDay = day; arrivalSlot = 'auto'; render(); };
+    button.onclick = () => { selectedDay = day; render(); };
     return button;
   }));
   $('selected-day').textContent = `${relativeDate(selectedDate())} · ${dayNames[selectedDay]}, ${dateLabel(selectedDate())}`;
@@ -142,9 +123,14 @@ function renderRows() {
     time.className = 'lesson-time';
     const number = document.createElement('strong');
     number.textContent = `${index + 1} пара`;
+    const picker = document.createElement('label');
+    picker.className = 'slot-picker';
+    const chevron = document.createElement('span');
+    chevron.className = 'slot-chevron';
+    chevron.textContent = '⌄';
+    chevron.setAttribute('aria-hidden', 'true');
     const hours = document.createElement('small');
     hours.textContent = `${slots[index]}–${ends[index]}`;
-    time.append(number, hours);
     const content = document.createElement('div');
     content.className = 'lesson-content';
     const kind = document.createElement('select');
@@ -156,7 +142,8 @@ function renderRows() {
     }
     kind.value = lesson.kind;
     kind.onchange = () => { lesson.kind = kind.value; save(); renderRows(); digest(); };
-    content.append(kind);
+    picker.append(number, chevron, kind);
+    time.append(picker, hours);
     if (lesson.kind === 'class') {
       const fields = document.createElement('div');
       fields.className = 'lesson-fields';
@@ -171,7 +158,7 @@ function renderRows() {
     } else {
       const note = document.createElement('p');
       note.className = 'slot-message';
-      note.textContent = lesson.kind === 'gap' ? 'Свободное время между занятиями' : 'Занятия в этом слоте нет';
+      note.textContent = lesson.kind === 'gap' ? 'Окно · свободное время' : 'Нет пары';
       content.append(note);
     }
     row.append(time, content);
@@ -192,7 +179,6 @@ function renderRows() {
   $('add-class').textContent = lessons.length >= slots.length ? 'Добавлены все 5 слотов' : '＋ Добавить слот пары';
 }
 function digest() {
-  renderArrivalOptions();
   const date = selectedDate();
   const classes = availableClasses(selectedLessons());
   $('greeting').textContent = `План · ${relativeDate(date).toLowerCase()}`;
@@ -201,7 +187,7 @@ function digest() {
   const duration = Number(data.journeyMinutes);
   const validDuration = Number.isInteger(duration) && duration >= 1 && duration <= 360;
   $('travel').textContent = validDuration ? `${duration} мин` : '—';
-  const target = arrivalSlot === 'auto' ? classes[0] : classes.find(lesson => String(lesson.index) === arrivalSlot);
+  const target = classes[0];
   if (target && validDuration) {
     const leave = departureFor(date, target.index, duration);
     $('leave').textContent = leave.time;
@@ -218,14 +204,13 @@ $('add-class').onclick = () => {
   const lessons = selectedLessons();
   if (lessons.length < slots.length) { lessons.push(blankLesson()); save(); renderRows(); digest(); }
 };
-$('arrival').onchange = () => { arrivalSlot = $('arrival').value; digest(); };
-$('previous-week').onclick = () => { selectedMonday = addDays(selectedMonday, -7); arrivalSlot = 'auto'; render(); };
-$('next-week').onclick = () => { selectedMonday = addDays(selectedMonday, 7); arrivalSlot = 'auto'; render(); };
-$('go-today').onclick = () => { const date = todayDate(); selectedMonday = monday(date); selectedDay = dayIndex(date); arrivalSlot = 'auto'; render(); };
+$('previous-week').onclick = () => { selectedMonday = addDays(selectedMonday, -7); render(); };
+$('next-week').onclick = () => { selectedMonday = addDays(selectedMonday, 7); render(); };
+$('go-today').onclick = () => { const date = todayDate(); selectedMonday = monday(date); selectedDay = dayIndex(date); render(); };
 for (const type of ['above', 'below']) {
   $('week-' + type).onclick = () => {
     if (weekType(selectedMonday) !== type) selectedMonday = addDays(selectedMonday, 7);
-    arrivalSlot = 'auto'; render();
+    render();
   };
 }
 $('journey').value = data.journeyMinutes || '';
