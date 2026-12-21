@@ -86,7 +86,31 @@
     .stats > div { min-width: 0; padding: 16px; background: var(--stat); border-radius: 12px; }
     .stats small { display: block; }
     .stats b { display: block; margin: 8px 0; font-size: 24px; }
-    #weather { font-size: 30px; }
+    #weather { display:flex; align-items:center; gap:10px; font-size:30px; flex-wrap:wrap; }
+    .sky { width:76px; height:64px; --water:#2185c8; --ice:#479dc9; --mist:#829eb4 }
+    [data-theme="dark"] .sky, [data-theme="burgundy"] .sky { --water:#64caff; --ice:#cff4ff; --mist:#adc5db }
+    .sky .rays { transform-origin:32px 32px; animation:turnSun 26s linear infinite }
+    .sky .star { animation:glimmer 2.8s ease-in-out infinite alternate }
+    .sky .drift { animation:cloudDrift 4s ease-in-out infinite alternate }
+    .sky .far { animation:cloudDrift 6s ease-in-out infinite alternate-reverse }
+    .sky .drop { animation:rainFall linear infinite }
+    .sky .flake { animation:snowFall linear infinite }
+    .sky .bolt { animation:glimmer 1.5s ease-in-out infinite alternate }
+    @keyframes turnSun { to { transform:rotate(360deg) } }
+    @keyframes glimmer { from { opacity:.38 } to { opacity:1 } }
+    @keyframes cloudDrift { from { transform:translateX(-4px) } to { transform:translateX(4px) } }
+    @keyframes rainFall {
+      0% { transform:translate(3px,0); opacity:0 }
+      15%,75% { opacity:1 }
+      100% { transform:translate(-5px,32px); opacity:0 }
+    }
+    @keyframes snowFall {
+      0% { transform:translate(-2px,0); opacity:0 }
+      20%,75% { opacity:1 }
+      48% { transform:translate(3px,17px) }
+      100% { transform:translate(-2px,35px); opacity:0 }
+    }
+    @media (prefers-reduced-motion: reduce) { .sky * { animation-play-state:paused !important } }
     #weather-condition { font-size: 16px; color: var(--text); margin: 5px 0; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     button { border: 0; border-radius: 10px; padding: 12px 17px; cursor: pointer; background: var(--button); color: var(--text); font: inherit; }
@@ -298,6 +322,6 @@
     </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

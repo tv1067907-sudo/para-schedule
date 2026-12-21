@@ -520,13 +520,59 @@ $('theme-toggle').onclick = () => {
 $('theme-select').onchange = () => applyTheme($('theme-select').value);
 applyTheme(savedTheme);
 const weatherCodes = {
-  0: ['☀️', 'Ясно'], 1: ['🌤️', 'Преимущественно ясно'], 2: ['⛅', 'Переменная облачность'], 3: ['☁️', 'Пасмурно'],
-  45: ['🌫️', 'Туман'], 48: ['🌫️', 'Изморозь'], 51: ['🌦️', 'Слабая морось'], 53: ['🌦️', 'Морось'], 55: ['🌧️', 'Сильная морось'],
-  56: ['🌧️', 'Ледяная морось'], 57: ['🌧️', 'Ледяная морось'], 61: ['🌧️', 'Небольшой дождь'], 63: ['🌧️', 'Дождь'], 65: ['🌧️', 'Сильный дождь'],
-  66: ['🌧️', 'Ледяной дождь'], 67: ['🌧️', 'Ледяной дождь'], 71: ['🌨️', 'Небольшой снег'], 73: ['🌨️', 'Снег'], 75: ['❄️', 'Сильный снег'],
-  77: ['❄️', 'Снежная крупа'], 80: ['🌦️', 'Небольшой ливень'], 81: ['🌧️', 'Ливень'], 82: ['🌧️', 'Сильный ливень'],
-  85: ['🌨️', 'Снежный заряд'], 86: ['🌨️', 'Сильный снежный заряд'], 95: ['⛈️', 'Гроза'], 96: ['⛈️', 'Гроза с градом'], 97: ['⛈️', 'Сильная гроза'], 99: ['⛈️', 'Гроза с градом']
+  0: 'Ясно', 1: 'Преимущественно ясно', 2: 'Переменная облачность', 3: 'Пасмурно',
+  45: 'Туман', 48: 'Изморозь', 51: 'Слабая морось', 53: 'Морось', 55: 'Сильная морось',
+  56: 'Ледяная морось', 57: 'Ледяная морось', 61: 'Небольшой дождь', 63: 'Дождь', 65: 'Сильный дождь',
+  66: 'Ледяной дождь', 67: 'Ледяной дождь', 71: 'Небольшой снег', 73: 'Снег', 75: 'Сильный снег',
+  77: 'Снежная крупа', 80: 'Небольшой ливень', 81: 'Ливень', 82: 'Сильный ливень',
+  85: 'Снежный заряд', 86: 'Сильный снежный заряд', 95: 'Гроза', 96: 'Гроза с градом', 97: 'Сильная гроза', 99: 'Гроза с градом'
 };
+function weatherScene(code, night) {
+  if (!Object.hasOwn(weatherCodes, code)) return '';
+  const snow = [71,73,75,77,85,86].includes(code);
+  const storm = code >= 95;
+  const fog = code === 45 || code === 48;
+  const level = [51,56,61,66,71,77,80,85].includes(code) ? 1 :
+    [53,63,73,81,95,96].includes(code) ? 2 : code >= 51 ? 3 : 0;
+  const layers = [];
+  if (code <= 2) {
+    const rays = Array.from({length: 12}, (_, i) =>
+      `<path transform="rotate(${i*30} 32 32)" d="M32 5v5"/>`).join('');
+    const orb = night
+      ? `<path fill="#ffda88" stroke="#eba74b" d="M39 8A24 24 0 1 0 56 41A23 23 0 0 1 39 8"/>
+         <path class="star" fill="var(--mist)" d="M51 7l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM65 23l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>`
+      : `<g class="rays" stroke="#f6a82a" stroke-width="3.5" stroke-linecap="round">${rays}</g>
+         <circle cx="32" cy="32" r="17" fill="url(#sunlight)"/>`;
+    layers.push(`<g transform="${code ? 'translate(2 1) scale(.8)' : 'translate(10 3)'}">${orb}</g>`);
+  }
+  const cloud = 'M15 34a11 11 0 1 1 1-22A16 16 0 0 1 47 14a10 10 0 1 1 1 20Z';
+  if (code === 3 || level || fog) {
+    layers.push(`<g class="far"><path transform="translate(30 ${level ? 1 : 7}) scale(.8)" fill="var(--mist)" d="${cloud}"/></g>`);
+  }
+  if (code) {
+    const position = code === 1 ? 'translate(30 34) scale(.73)' : code === 2 ? 'translate(15 24)' : level ? 'translate(9 4)' : fog ? 'translate(9 6)' : 'translate(9 18)';
+    layers.push(`<g class="drift"><path transform="${position}" fill="url(#vapor)" stroke="#97b1c8" d="${cloud}"/></g>`);
+  }
+  if (fog) layers.push('<g stroke="var(--mist)" stroke-linecap="round" stroke-width="4"><path class="far" d="M13 47h49M19 61h39"/><path class="drift" d="M28 54h42"/></g>');
+  if (level) {
+    const seconds = (snow ? [0,3.2,2.1,1.25] : [0,1.25,.78,.45])[level];
+    for (let i=0; i<level*5; i++) {
+      const x = 20 + i*17 % 45;
+      const duration = seconds * (1 + i%3 * .08);
+      const style = `animation-duration:${duration}s;animation-delay:-${duration*((i*7)%17+1)/18}s`;
+      const ice = snow || ([96,99].includes(code) && i%2);
+      layers.push(ice
+        ? `<circle class="flake" style="${style}" cx="${x}" cy="36" r="${1.6+i%3*.45}" fill="var(--ice)"/>`
+        : `<path class="drop" style="${style}" d="M${x} 34l-2 8" stroke="var(--water)" stroke-linecap="round" stroke-width="2.6"/>`);
+    }
+    if (storm) layers.push('<path class="bolt" d="M40 27h13L43 43h10L32 65l6-17h-9Z" fill="#ffcb42" stroke="#de9622"/>');
+  }
+  return `<svg class="sky" viewBox="0 0 84 72" aria-hidden="true"><defs>
+    <linearGradient id="sunlight" x2="0" y2="1"><stop stop-color="#ffe76b"/><stop offset="1" stop-color="#ff9724"/></linearGradient>
+    <linearGradient id="vapor" x2="0" y2="1"><stop stop-color="${storm ? '#aec3da' : '#f8fcff'}"/><stop offset="1" stop-color="${storm ? '#647d9f' : '#b9d1ea'}"/></linearGradient>
+    </defs>${layers.join('')}</svg>`;
+}
+
 async function loadWeather() {
   try {
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=56.85&longitude=53.2&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FSamara&forecast_days=1';
@@ -535,9 +581,8 @@ async function loadWeather() {
     const weather = await response.json();
     const current = weather.current;
     if (!Number.isFinite(current?.temperature_2m)) throw new Error('weather');
-    const [icon, description] = weatherCodes[current.weather_code] || ['🌡️', 'Погода сейчас'];
-    const visibleIcon = current.is_day === 0 && current.weather_code <= 1 ? '🌙' : icon;
-    $('weather').textContent = `${visibleIcon} ${Math.round(current.temperature_2m)} °C`;
+    const description = weatherCodes[current.weather_code] || 'Погода сейчас';
+    $('weather').innerHTML = weatherScene(current.weather_code, current.is_day === 0) + `<span>${Math.round(current.temperature_2m)} °C</span>`;
     $('weather-condition').textContent = description;
     $('weather-detail').textContent = `Ощущается как ${Math.round(current.apparent_temperature)} °C · сегодня ${Math.round(weather.daily.temperature_2m_min[0])}…${Math.round(weather.daily.temperature_2m_max[0])} °C`;
   } catch {
