@@ -494,7 +494,7 @@ function recordThemeSequence(direction) {
   secretThemeUnlocked = true;
   try { localStorage.setItem('para-secret-theme-unlocked', 'true'); } catch {}
   applyTheme('burgundy');
-  $('group-status').textContent = 'Секретная бордовая тема открыта. Теперь она доступна в меню тем.';
+  $('group-status').textContent = 'Секретная тема «Чёрная вишня» открыта. Теперь она доступна в меню тем.';
 }
 function updateThemeButton() {
   const dark = document.documentElement.dataset.theme === 'dark';
@@ -509,7 +509,7 @@ function updateThemeButton() {
 function applyTheme(theme) {
   const allowed = theme === 'light' || theme === 'dark' || (theme === 'burgundy' && secretThemeUnlocked);
   document.documentElement.dataset.theme = allowed ? theme : 'light';
-  $('theme-color').setAttribute('content', { light: '#41715e', dark: '#141d18', burgundy: '#1b090f' }[document.documentElement.dataset.theme]);
+  $('theme-color').setAttribute('content', { light: '#41715e', dark: '#141d18', burgundy: '#0d0509' }[document.documentElement.dataset.theme]);
   try { localStorage.setItem('para-theme', document.documentElement.dataset.theme); } catch {}
   updateThemeButton();
 }
@@ -573,6 +573,29 @@ function weatherScene(code, night) {
     </defs>${layers.join('')}</svg>`;
 }
 
+function renderTemperatureRange(current, daily) {
+  const degrees = value => String(Math.round(value)).replace('-', '−') + '°';
+  const detail = $('weather-detail');
+  detail.textContent = '';
+  if (Number.isFinite(current.apparent_temperature)) {
+    const value = document.createElement('strong');
+    value.textContent = degrees(current.apparent_temperature);
+    detail.append('Ощущается как ', value);
+  }
+  const low = daily?.temperature_2m_min?.[0];
+  const high = daily?.temperature_2m_max?.[0];
+  const range = $('weather-range');
+  range.hidden = !Number.isFinite(low) || !Number.isFinite(high) || low > high;
+  if (range.hidden) return;
+  const now = current.temperature_2m;
+  const fraction = high === low ? 0.5 : Math.max(0, Math.min(1, (now-low)/(high-low)));
+  $('weather-low').textContent = degrees(low);
+  $('weather-high').textContent = degrees(high);
+  $('temperature-marker').style.left = `${fraction*100}%`;
+  range.title = `Сегодня от ${degrees(low)} до ${degrees(high)}. Кружок — текущая температура ${degrees(now)}.`;
+  range.setAttribute('aria-label', range.title);
+}
+
 async function loadWeather() {
   try {
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=56.85&longitude=53.2&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FSamara&forecast_days=1';
@@ -584,9 +607,10 @@ async function loadWeather() {
     const description = weatherCodes[current.weather_code] || 'Погода сейчас';
     $('weather').innerHTML = weatherScene(current.weather_code, current.is_day === 0) + `<span>${Math.round(current.temperature_2m)} °C</span>`;
     $('weather-condition').textContent = description;
-    $('weather-detail').textContent = `Ощущается как ${Math.round(current.apparent_temperature)} °C · сегодня ${Math.round(weather.daily.temperature_2m_min[0])}…${Math.round(weather.daily.temperature_2m_max[0])} °C`;
+    renderTemperatureRange(current, weather.daily);
   } catch {
     $('weather').textContent = 'Нет данных';
+    $('weather-range').hidden = true;
     $('weather-condition').textContent = 'Прогноз временно недоступен';
     $('weather-detail').textContent = 'Повторим запрос автоматически';
   }

@@ -50,21 +50,22 @@
     }
     :root[data-theme="burgundy"] {
       color-scheme: dark;
-      --page: #1b090f;
-      --text: #f5e9ec;
-      --muted: #c6a6af;
-      --surface: #2b111b;
-      --border: #55303d;
-      --hero: #32131f;
-      --stat: #28101a;
-      --accent: #e29aaf;
-      --on-accent: #29101a;
-      --button: #461c2c;
-      --field: #230e17;
-      --field-border: #704051;
-      --error: #ffd5df;
-      --error-bg: #76243e;
+      --page: #0d0509;
+      --text: #f6eaf0;
+      --muted: #bf9fae;
+      --surface: #1d0b13;
+      --border: #542838;
+      --hero: #240e19;
+      --stat: #190a11;
+      --accent: #db91a6;
+      --on-accent: #fff7fa;
+      --button: #361722;
+      --field: #12070d;
+      --field-border: #774050;
+      --error: #ffcbd9;
+      --error-bg: #581c30;
     }
+    :root[data-theme="burgundy"] button:is(.active,.primary) { background:#91485d }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--page); color: var(--text); font: 16px system-ui, sans-serif; }
     header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 6%; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -112,6 +113,22 @@
     }
     @media (prefers-reduced-motion: reduce) { .sky * { animation-play-state:paused !important } }
     #weather-condition { font-size: 16px; color: var(--text); margin: 5px 0; }
+    .weather-strip {
+      --low:#22699a; --high:#a45020; --middle:#6bb593;
+      margin-top:12px; padding-top:10px; border-top:1px solid var(--border);
+      text-align:center; font-variant-numeric:tabular-nums;
+    }
+    [data-theme="dark"] .weather-strip { --low:#88d4fa; --high:#ffbd86; --middle:#a0e3ac }
+    [data-theme="burgundy"] .weather-strip { --low:#b39acd; --high:#e37a8c; --middle:#bd748c }
+    #weather-detail strong { color:var(--text); font-size:16px }
+    #weather-range { display:flex; align-items:center; gap:10px; margin-top:8px; font-weight:700; font-size:15px; color:var(--low) }
+    #weather-high { color:var(--high) }
+    .temperature-track { flex:1; position:relative; height:6px; border-radius:6px; background:linear-gradient(90deg,var(--low),var(--middle),var(--high)) }
+    #temperature-marker {
+      position:absolute; top:50%; transform:translate(-50%,-50%); width:13px; height:13px;
+      border:2px solid var(--text); border-radius:50%; box-shadow:0 0 0 1px var(--stat);
+    }
+    @media (prefers-reduced-motion:no-preference) { #temperature-marker { transition:left .55s ease } }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     button { border: 0; border-radius: 10px; padding: 12px 17px; cursor: pointer; background: var(--button); color: var(--text); font: inherit; }
     button.active, button.primary { background: var(--accent); color: var(--on-accent); }
@@ -255,7 +272,7 @@
         <select id="theme-select" aria-label="Тема оформления">
           <option value="light">Светлая тема</option>
           <option value="dark">Тёмная тема</option>
-          <option value="burgundy">Бордовая тема</option>
+          <option value="burgundy">Чёрная вишня</option>
         </select>
       </label>
     </div>
@@ -291,7 +308,17 @@
           <h2 id="greeting">План на день</h2><p id="plan-date" class="muted"></p>
           <p id="summary">Добавь предметы в расписание, чтобы спланировать утро.</p>
           <div class="stats">
-            <div><small>Погода в Ижевске · сейчас</small><b id="weather">Загрузка…</b><small id="weather-condition"></small><small id="weather-detail">Загружаем прогноз…</small></div>
+            <div>
+              <small>Погода в Ижевске · сейчас</small><b id="weather">Загрузка…</b><small id="weather-condition"></small>
+              <div class="weather-strip">
+                <small id="weather-detail">Загружаем прогноз…</small>
+                <div id="weather-range" role="img" hidden>
+                  <span id="weather-low"></span>
+                  <span class="temperature-track"><span id="temperature-marker"></span></span>
+                  <span id="weather-high"></span>
+                </div>
+              </div>
+            </div>
             <div>
               <label class="journey-label" for="journey">В пути</label>
               <div class="journey-value"><input id="journey" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="45" aria-label="Время дороги в минутах" aria-describedby="journey-help status"><span class="journey-unit">мин</span></div>
@@ -322,6 +349,6 @@
     </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
