@@ -111,17 +111,18 @@ function migrateData(stored) {
     }
   }
   result.schedules = schedules;
-  const groups = [{ id: presetId, name: presetName, schedules: makePresetSchedules() }];
+  const groups = [];
   if (Array.isArray(result.groups)) {
     for (const group of result.groups) {
       if (!group || typeof group.id !== 'string' || group.id === 'personal' || !cleanGroupName(group.name)) continue;
-      if (group.id === presetId) groups[0].schedules = normalizeSchedules(group.schedules);
-      else if (!groups.some(existing => existing.id === group.id)) groups.push({ id: group.id, name: cleanGroupName(group.name), sharedName: cleanGroupName(group.sharedName), schedules: normalizeSchedules(group.schedules) });
+      if (!groups.some(existing => existing.id === group.id)) groups.push({ id: group.id, name: cleanGroupName(group.name), sharedName: cleanGroupName(group.sharedName), schedules: normalizeSchedules(group.schedules) });
     }
+  } else {
+    groups.push({ id: presetId, name: presetName, schedules: makePresetSchedules() });
   }
   result.groups = groups;
   const hasPersonal = Object.values(schedules).some(week => Object.values(week).some(day => day.some(lesson => lesson.subject || lesson.room || lesson.teacher)));
-  if (result.activeGroup !== 'personal' && !groups.some(group => group.id === result.activeGroup)) result.activeGroup = hasPersonal ? 'personal' : presetId;
+  if (result.activeGroup !== 'personal' && !groups.some(group => group.id === result.activeGroup)) result.activeGroup = hasPersonal ? 'personal' : (groups[0]?.id || 'personal');
   delete result.week;
   delete result.counts;
   delete result.address;
@@ -168,6 +169,8 @@ function renderGroups() {
     return option;
   }));
   $('group-select').value = data.activeGroup;
+  $('delete-group').hidden = !activeGroup();
+  $('restore-preset').hidden = data.groups.some(group => group.id === presetId);
   $('schedule-title').textContent = activeGroup() ? `Расписание ${activeGroup().name}` : 'Моё расписание';
 }
 function chooseGroup(id) {
@@ -176,8 +179,7 @@ function chooseGroup(id) {
   $('group-status').textContent = '';
   renderGroups(); render(); save();
 }
-function addGroup(name, schedules = normalizeSchedules(), sharedName = '') {
-  const id = `group-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+function addGroup(name, schedules = normalizeSchedules(), sharedName = '', id = `group-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`) {
   const group = { id, name, sharedName, schedules };
   data.groups.push(group);
   chooseGroup(id);
@@ -237,11 +239,13 @@ async function decodeGroup(value) {
   return { name, schedules: normalizeSchedules(shared.schedules) };
 }
 async function shareGroup() {
+  const groupId = data.activeGroup;
   const group = activeGroup() || { name: 'Личное расписание', schedules: data.schedules };
   const url = new URL(location.href);
   url.search = '';
-  const standardPreset = group.id === presetId && JSON.stringify(group.schedules) === JSON.stringify(makePresetSchedules());
+  const standardPreset = group.id === presetId && group.name === presetName && JSON.stringify(group.schedules) === JSON.stringify(makePresetSchedules());
   url.hash = standardPreset ? `group=${presetId}` : `schedule=${await encodeGroup(group)}`;
+  if (data.activeGroup !== groupId) return;
   $('share-link').value = url.href;
   $('group-form').hidden = true;
   $('share-panel').hidden = false;
@@ -251,11 +255,13 @@ async function importSharedGroup() {
   const hash = new URLSearchParams(location.hash.slice(1));
   try {
     let shared;
-    if (hash.get('group') === presetId) shared = { name: presetName, schedules: makePresetSchedules() };
+    const presetLink = hash.get('group') === presetId;
+    if (presetLink) shared = { name: presetName, schedules: makePresetSchedules() };
     else if (hash.has('schedule')) shared = await decodeGroup(hash.get('schedule'));
     else return;
     const existing = data.groups.find(group => (group.name === shared.name || group.sharedName === shared.name) && JSON.stringify(group.schedules) === JSON.stringify(shared.schedules));
     if (existing) chooseGroup(existing.id);
+    else if (presetLink && !data.groups.some(group => group.id === presetId)) addGroup(uniqueGroupName(shared.name), shared.schedules, shared.name, presetId);
     else addGroup(uniqueGroupName(shared.name), shared.schedules, shared.name);
     $('group-status').textContent = 'Расписание по ссылке сохранено.';
     history.replaceState(null, '', location.pathname + location.search);
@@ -400,6 +406,20 @@ function digest() {
 }
 function render() { renderHeader(); renderRows(); digest(); }
 $('group-select').onchange = () => chooseGroup($('group-select').value);
+$('delete-group').onclick = () => {
+  const group = activeGroup();
+  if (!group || !confirm(`Удалить группу «${group.name}» и её расписание из этого браузера?`)) return;
+  data.groups = data.groups.filter(item => item.id !== group.id);
+  $('group-form').hidden = true;
+  chooseGroup('personal');
+  $('group-status').textContent = `Группа «${group.name}» удалена.`;
+};
+$('restore-preset').onclick = () => {
+  if (data.groups.some(group => group.id === presetId)) return;
+  addGroup(uniqueGroupName(presetName), makePresetSchedules(), presetName, presetId);
+  $('group-form').hidden = true;
+  $('group-status').textContent = 'Готовое расписание добавлено.';
+};
 $('create-group').onclick = () => {
   $('group-form').hidden = false;
   $('share-panel').hidden = true;

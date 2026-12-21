@@ -98,11 +98,15 @@
     .group-picker { flex: 1 1 220px; min-width: 0; }
     .group-picker label { margin: 0 0 6px; color: var(--muted); font-weight: 600; }
     .group-picker select { min-height: 46px; font-weight: 600; }
+    .group-selection { display: flex; gap: 8px; align-items: center; }
+    .group-selection select { flex: 1; }
+    .group-selection #delete-group { flex: 0 0 auto; background: var(--error-bg); color: var(--error); padding: 10px 12px; }
     .group-controls button { min-height: 46px; }
     .group-form, .share-panel { border-top: 1px solid var(--border); margin-top: 15px; padding-top: 15px; }
     .group-form label, .share-panel label { margin: 0 0 7px; }
     .group-entry { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .group-entry input { flex: 1 1 180px; }
+    #restore-preset { margin-top: 10px; font-size: 14px; }
     #group-status, #share-status { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
     #group-status:empty, #share-status:empty { display: none; }
     .share-panel p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
@@ -214,13 +218,14 @@
     <p class="muted">Пары, погода и дорога — всё в одном месте.</p>
     <div class="group-bar">
       <div class="group-controls">
-        <div class="group-picker"><label for="group-select">Учебная группа</label><select id="group-select"></select></div>
+        <div class="group-picker"><label for="group-select">Учебная группа</label><div class="group-selection"><select id="group-select"></select><button id="delete-group" type="button" aria-label="Удалить группу" hidden>Удалить</button></div></div>
         <button id="create-group" class="primary" type="button">＋ Добавить группу</button>
         <button id="share-group" type="button">Поделиться расписанием</button>
       </div>
       <form id="group-form" class="group-form" hidden>
         <label for="group-name">Название группы</label>
         <div class="group-entry"><input id="group-name" maxlength="40" placeholder="Например, С25-202-1" required><button class="primary" type="submit">Создать</button><button id="cancel-group" type="button">Отмена</button></div>
+        <button id="restore-preset" type="button" hidden>Добавить готовое расписание С25-201-1</button>
       </form>
       <div id="share-panel" class="share-panel" hidden>
         <p>Передай ссылку одногруппникам. Открыв её, они получат копию расписания обеих недель. Ссылка не обновляется автоматически после новых правок.</p>
@@ -266,6 +271,6 @@
     </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
