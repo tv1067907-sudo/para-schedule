@@ -509,7 +509,7 @@ function updateThemeButton() {
 function applyTheme(theme) {
   const allowed = theme === 'light' || theme === 'dark' || (theme === 'burgundy' && secretThemeUnlocked);
   document.documentElement.dataset.theme = allowed ? theme : 'light';
-  $('theme-color').setAttribute('content', { light: '#41715e', dark: '#141d18', burgundy: '#0d0509' }[document.documentElement.dataset.theme]);
+  $('theme-color').setAttribute('content', { light: '#41715e', dark: '#141d18', burgundy: '#140a0f' }[document.documentElement.dataset.theme]);
   try { localStorage.setItem('para-theme', document.documentElement.dataset.theme); } catch {}
   updateThemeButton();
 }
