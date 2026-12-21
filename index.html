@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#41715e">
+  <meta id="theme-color" name="theme-color" content="#41715e">
   <title>Пара • Твой день в порядке</title>
   <script>
     try {
-      if (localStorage.getItem('para-theme') === 'dark') {
-        document.documentElement.dataset.theme = 'dark';
+      const theme = localStorage.getItem('para-theme');
+      if (theme === 'dark' || (theme === 'burgundy' && localStorage.getItem('para-secret-theme-unlocked') === 'true')) {
+        document.documentElement.dataset.theme = theme;
       }
     } catch {}
   </script>
@@ -47,6 +48,23 @@
       --error: #f3b4b4;
       --error-bg: #4b2b30;
     }
+    :root[data-theme="burgundy"] {
+      color-scheme: dark;
+      --page: #1b090f;
+      --text: #f5e9ec;
+      --muted: #c6a6af;
+      --surface: #2b111b;
+      --border: #55303d;
+      --hero: #32131f;
+      --stat: #28101a;
+      --accent: #e29aaf;
+      --on-accent: #29101a;
+      --button: #461c2c;
+      --field: #230e17;
+      --field-border: #704051;
+      --error: #ffd5df;
+      --error-bg: #76243e;
+    }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--page); color: var(--text); font: 16px system-ui, sans-serif; }
     header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 6%; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -54,6 +72,8 @@
     .logo span { font-size: 14px; color: var(--muted); margin-left: 18px; font-weight: 400; }
     .header-actions { display: flex; align-items: center; gap: 18px; }
     .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .theme-picker { margin: 0; }
+    .theme-picker select { width: auto; max-width: 210px; min-height: 44px; font-size: 14px; }
     main { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
     small, .muted { color: var(--muted); }
     small { font-size: 14px; }
@@ -207,6 +227,13 @@
       <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Включить тёмную тему">
         <span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Тёмная тема</span>
       </button>
+      <label id="theme-picker" class="theme-picker" hidden>
+        <select id="theme-select" aria-label="Тема оформления">
+          <option value="light">Светлая тема</option>
+          <option value="dark">Тёмная тема</option>
+          <option value="burgundy">Бордовая тема</option>
+        </select>
+      </label>
     </div>
   </header>
   <main>
@@ -271,6 +298,6 @@
     </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

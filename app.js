@@ -454,11 +454,12 @@ $('add-class').onclick = () => {
   const lessons = selectedLessons();
   if (lessons.length < slots.length) { lessons.push(blankLesson()); save(); renderRows(); digest(); }
 };
-$('previous-week').onclick = () => { selectedMonday = addDays(selectedMonday, -7); render(); };
-$('next-week').onclick = () => { selectedMonday = addDays(selectedMonday, 7); render(); };
-$('go-today').onclick = () => { const date = todayDate(); selectedMonday = monday(date); selectedDay = dayIndex(date); render(); };
+$('previous-week').onclick = () => { selectedMonday = addDays(selectedMonday, -7); render(); recordThemeSequence('previous'); };
+$('next-week').onclick = () => { selectedMonday = addDays(selectedMonday, 7); render(); recordThemeSequence('next'); };
+$('go-today').onclick = () => { secretThemeProgress = 0; const date = todayDate(); selectedMonday = monday(date); selectedDay = dayIndex(date); render(); };
 for (const type of ['above', 'below']) {
   $('week-' + type).onclick = () => {
+    secretThemeProgress = 0;
     if (weekType(selectedMonday) !== type) selectedMonday = addDays(selectedMonday, 7);
     render();
   };
@@ -471,22 +472,53 @@ $('journey').oninput = () => {
   input.setCustomValidity(valid || input.value === '' ? '' : 'Введите целое число от 1 до 360 минут.');
   $('status').textContent = input.validationMessage;
   data.journeyMinutes = valid ? value : null;
+  if (data.journeyMinutes !== 67) secretThemeProgress = 0;
   save(); digest();
 };
+let secretThemeUnlocked = false;
+let secretThemeProgress = 0;
+let savedTheme = 'light';
+try {
+  secretThemeUnlocked = localStorage.getItem('para-secret-theme-unlocked') === 'true';
+  savedTheme = localStorage.getItem('para-theme') || 'light';
+} catch {}
+const secretThemeSequence = ['next', 'previous', 'next', 'previous'];
+function recordThemeSequence(direction) {
+  if (secretThemeUnlocked || data.journeyMinutes !== 67) {
+    secretThemeProgress = 0;
+    return;
+  }
+  secretThemeProgress = direction === secretThemeSequence[secretThemeProgress] ? secretThemeProgress + 1 : (direction === 'next' ? 1 : 0);
+  if (secretThemeProgress !== secretThemeSequence.length) return;
+  secretThemeProgress = 0;
+  secretThemeUnlocked = true;
+  try { localStorage.setItem('para-secret-theme-unlocked', 'true'); } catch {}
+  applyTheme('burgundy');
+  $('group-status').textContent = 'Секретная бордовая тема открыта. Теперь она доступна в меню тем.';
+}
 function updateThemeButton() {
   const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme-toggle').hidden = secretThemeUnlocked;
+  $('theme-picker').hidden = !secretThemeUnlocked;
+  $('theme-select').value = document.documentElement.dataset.theme;
   $('theme-toggle').setAttribute('aria-pressed', String(dark));
   $('theme-toggle').setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
   $('theme-icon').textContent = dark ? '☀' : '☾';
   $('theme-label').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
 }
+function applyTheme(theme) {
+  const allowed = theme === 'light' || theme === 'dark' || (theme === 'burgundy' && secretThemeUnlocked);
+  document.documentElement.dataset.theme = allowed ? theme : 'light';
+  $('theme-color').setAttribute('content', { light: '#41715e', dark: '#141d18', burgundy: '#1b090f' }[document.documentElement.dataset.theme]);
+  try { localStorage.setItem('para-theme', document.documentElement.dataset.theme); } catch {}
+  updateThemeButton();
+}
 $('theme-toggle').onclick = () => {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem('para-theme', theme); } catch {}
-  updateThemeButton();
+  applyTheme(theme);
 };
-updateThemeButton();
+$('theme-select').onchange = () => applyTheme($('theme-select').value);
+applyTheme(savedTheme);
 const weatherCodes = {
   0: ['☀️', 'Ясно'], 1: ['🌤️', 'Преимущественно ясно'], 2: ['⛅', 'Переменная облачность'], 3: ['☁️', 'Пасмурно'],
   45: ['🌫️', 'Туман'], 48: ['🌫️', 'Изморозь'], 51: ['🌦️', 'Слабая морось'], 53: ['🌦️', 'Морось'], 55: ['🌧️', 'Сильная морось'],
