@@ -92,6 +92,20 @@
     #journey-help, #leave-status, #departure-note { line-height: 1.5; }
     #status { font-size: 13px; color: var(--error); margin: 6px 0 0; }
     #status:empty, #leave-status:empty { display: none; }
+    [hidden] { display: none !important; }
+    .group-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin: 24px 0; }
+    .group-controls { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+    .group-picker { flex: 1 1 220px; min-width: 0; }
+    .group-picker label { margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+    .group-picker select { min-height: 46px; font-weight: 600; }
+    .group-controls button { min-height: 46px; }
+    .group-form, .share-panel { border-top: 1px solid var(--border); margin-top: 15px; padding-top: 15px; }
+    .group-form label, .share-panel label { margin: 0 0 7px; }
+    .group-entry { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .group-entry input { flex: 1 1 180px; }
+    #group-status, #share-status { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    #group-status:empty, #share-status:empty { display: none; }
+    .share-panel p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
     footer { font-size: 13px; color: var(--muted); padding: 20px 0; }
     .date-time { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .clock { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
@@ -143,6 +157,11 @@
     .slot-chevron { color: var(--accent); font-size: 14px; }
     .lesson-kind { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; padding: 0; }
     .lesson-fields { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 10px; }
+    .lesson-details { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .lesson-details summary { cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
+    .lesson-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+    .extra-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-top: 8px; }
+    .extra-fields input { font-size: 14px; padding: 9px; }
     .slot-message { color: var(--muted); margin: 0; padding: 12px 0; font-size: 14px; }
     .lesson-gap .lesson-time { border-color: var(--accent); }
     .lesson-none { opacity: .8; }
@@ -150,6 +169,13 @@
     #summary { font-size: 20px; font-weight: 500; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; margin: 12px 0 0; }
     #departure-note { font-weight: 600; }
     @media (max-width: 600px) {
+      .group-bar { padding: 14px; }
+      .group-picker { flex-basis: 100%; }
+      .group-controls button { flex: 1 1 auto; padding: 11px 9px; font-size: 14px; }
+      .group-entry input { flex-basis: 100%; }
+      .group-entry button { flex: 1 1 auto; font-size: 14px; }
+      .extra-fields { grid-template-columns: minmax(0, 1fr); }
+      .extra-fields input { font-size: 16px; }
       #plan-date { font-size: 16px; }
       #summary { font-size: 18px; }
       .stats > div { padding: 12px; }
@@ -186,6 +212,24 @@
     </div>
     <h1>Твой день в порядке.</h1>
     <p class="muted">Пары, погода и дорога — всё в одном месте.</p>
+    <div class="group-bar">
+      <div class="group-controls">
+        <div class="group-picker"><label for="group-select">Учебная группа</label><select id="group-select"></select></div>
+        <button id="create-group" class="primary" type="button">＋ Добавить группу</button>
+        <button id="share-group" type="button">Поделиться расписанием</button>
+      </div>
+      <form id="group-form" class="group-form" hidden>
+        <label for="group-name">Название группы</label>
+        <div class="group-entry"><input id="group-name" maxlength="40" placeholder="Например, С25-202-1" required><button class="primary" type="submit">Создать</button><button id="cancel-group" type="button">Отмена</button></div>
+      </form>
+      <div id="share-panel" class="share-panel" hidden>
+        <p>Передай ссылку одногруппникам. Открыв её, они получат копию расписания обеих недель. Ссылка не обновляется автоматически после новых правок.</p>
+        <label for="share-link">Ссылка на расписание</label>
+        <div class="group-entry"><input id="share-link" readonly type="text"><button id="copy-share" class="primary" type="button">Копировать</button><button id="close-share" type="button">Закрыть</button></div>
+        <p id="share-status" aria-live="polite"></p>
+      </div>
+      <p id="group-status" aria-live="polite"></p>
+    </div>
     <section>
         <div class="card hero">
           <h2 id="greeting">План на день</h2><p id="plan-date" class="muted"></p>
@@ -202,7 +246,7 @@
           </div>
         </div>
         <div class="card">
-          <div class="schedule-heading"><h2>Моё расписание</h2><small>Сохраняется автоматически</small></div>
+          <div class="schedule-heading"><h2 id="schedule-title">Моё расписание</h2><small>Сохраняется автоматически</small></div>
           <div class="week-navigation">
             <button type="button" id="previous-week" aria-label="Предыдущая неделя">Назад</button>
             <div class="week-title"><strong id="week-range"></strong><small id="week-caption"></small></div>
@@ -222,6 +266,6 @@
     </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

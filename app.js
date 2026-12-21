@@ -8,7 +8,53 @@ const DAY = 86400000;
 const weekNames = { above: 'Над чертой', below: 'Под чертой' };
 // The student confirmed that the week starting 7 December 2026 is below the line.
 const anchorMonday = Date.UTC(2026, 11, 7);
-function blankLesson() { return { kind: 'class', subject: '', room: '' }; }
+function blankLesson(kind = 'class') { return { kind, subject: '', room: '', teacher: '', type: '' }; }
+
+const presetId = 'c25-201-1';
+const presetName = 'С25-201-1';
+const practice = 'Практические занятия';
+const laboratory = 'Лабораторные работы';
+const lecture = 'Лекция';
+const physics = 'Физика';
+const project = 'Основы проектной деятельности';
+const statistics = 'Теория вероятностей и математическая статистика';
+const programming = 'Современные языки программирования';
+const electrotechnics = 'Теоретические основы электротехники';
+const metrology = 'Метрология, стандартизация и сертификация';
+const microelectronics = 'Физические основы микроэлектроники';
+const preset = {
+  below: {
+    0: [[3, physics, '1-426', 'Бузилов С.В.', laboratory], [4, project, '2-239', 'Зайцева Е.М.', practice], [5, physics, '1-421', 'Бузилов С.В.', practice], [6, physics, '1-426', 'Бузилов С.В.', laboratory]],
+    1: [[2, statistics, '1-2', 'Айзикович А.А.', lecture], [3, 'Общая физическая подготовка', '', '', practice]],
+    2: [[1, programming, '2-235', 'Сидорина В.А.', laboratory], [2, programming, '2-235', 'Сидорина В.А.', laboratory], [3, programming, '2-233а', 'Сидорина В.А.', lecture], [4, 'Основы экономики', '3-6', 'Шереметов Д.А.', lecture], [5, 'Правоведение', '6-202', 'Красильников В.Г.', practice]],
+    3: [[2, physics, '1-3', 'Бузилов С.В.', lecture]],
+    4: [[2, 'Дискретная математика', '1-2', 'Ицков А.Г.', lecture], [3, 'Правоведение', 'СЦ «Интеграл»', 'Гимазетдинов Д.Р.', lecture], [4, microelectronics, '2-238', 'Булатова Е.Г.', lecture]],
+    5: [[6, project, 'Дистант', 'Устинова Н.П.', lecture]]
+  },
+  above: {
+    0: [[1, statistics, '1-523', 'Айзикович А.А.', practice], [2, 'Дискретная математика', '1-408', 'Ицков А.Г.', practice]],
+    1: [[3, 'Общая физическая подготовка', '', '', practice], [4, programming, '2-233а', 'Сидорина В.А.', lecture]],
+    2: [[1, electrotechnics, '2-11061', 'Булатова Е.Г.', laboratory], [2, electrotechnics, '2-11061', 'Булатова Е.Г.', laboratory], [3, metrology, '2-236', 'Булатова Е.Г.', lecture], [4, 'Основы экономики', '6-508', 'Шереметов Д.А.', practice]],
+    3: [[2, physics, '1-3', 'Бузилов С.В.', lecture], [3, metrology, '2-234', 'Булатова Е.Г.', laboratory], [4, metrology, '2-234', 'Булатова Е.Г.', laboratory]],
+    4: [[3, electrotechnics, '2-233а', 'Булатова Е.Г.', lecture], [4, microelectronics, '2-236', 'Булатова Е.Г.', practice], [5, microelectronics, '2-11061', 'Булатова Е.Г.', laboratory], [6, microelectronics, '2-11061', 'Булатова Е.Г.', laboratory]]
+  }
+};
+function makePresetSchedules() {
+  const schedules = {};
+  for (const week of ['above', 'below']) {
+    schedules[week] = {};
+    for (let day = 0; day < 7; day++) {
+      const entries = preset[week][day] || [];
+      const last = entries.at(-1)?.[0] || 1;
+      const lessons = Array.from({ length: last }, () => blankLesson('none'));
+      for (const [number, subject, room, teacher, type] of entries) {
+        lessons[number - 1] = { kind: 'class', subject, room, teacher, type };
+      }
+      schedules[week][day] = lessons;
+    }
+  }
+  return schedules;
+}
 function dayIndex(date) { return (date.getUTCDay() + 6) % 7; }
 function monday(date) { return new Date(date.getTime() - dayIndex(date) * DAY); }
 function addDays(date, amount) { return new Date(date.getTime() + amount * DAY); }
@@ -24,12 +70,28 @@ function weekType(date) {
   return ((difference % 2) + 2) % 2 === 0 ? 'below' : 'above';
 }
 function normalizeLesson(value) {
-  if (Array.isArray(value)) return { kind: 'class', subject: String(value[0] || ''), room: String(value[1] || '') };
+  if (Array.isArray(value)) value = { kind: 'class', subject: String(value[0] || ''), room: String(value[1] || '') };
   return {
     kind: ['class', 'gap', 'none'].includes(value?.kind) ? value.kind : 'class',
-    subject: typeof value?.subject === 'string' ? value.subject : '',
-    room: typeof value?.room === 'string' ? value.room : ''
+    subject: typeof value?.subject === 'string' ? value.subject.slice(0, 100) : '',
+    room: typeof value?.room === 'string' ? value.room.slice(0, 30) : '',
+    teacher: typeof value?.teacher === 'string' ? value.teacher.slice(0, 80) : '',
+    type: typeof value?.type === 'string' ? value.type.slice(0, 40) : ''
   };
+}
+function normalizeSchedules(value) {
+  const schedules = {};
+  for (const type of ['above', 'below']) {
+    schedules[type] = {};
+    for (let day = 0; day < 7; day++) {
+      const lessons = value?.[type]?.[day];
+      schedules[type][day] = Array.isArray(lessons) && lessons.length ? lessons.slice(0, slots.length).map(normalizeLesson) : [blankLesson()];
+    }
+  }
+  return schedules;
+}
+function cleanGroupName(value) {
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
 }
 function migrateData(stored) {
   const result = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
@@ -49,11 +111,22 @@ function migrateData(stored) {
     }
   }
   result.schedules = schedules;
+  const groups = [{ id: presetId, name: presetName, schedules: makePresetSchedules() }];
+  if (Array.isArray(result.groups)) {
+    for (const group of result.groups) {
+      if (!group || typeof group.id !== 'string' || group.id === 'personal' || !cleanGroupName(group.name)) continue;
+      if (group.id === presetId) groups[0].schedules = normalizeSchedules(group.schedules);
+      else if (!groups.some(existing => existing.id === group.id)) groups.push({ id: group.id, name: cleanGroupName(group.name), sharedName: cleanGroupName(group.sharedName), schedules: normalizeSchedules(group.schedules) });
+    }
+  }
+  result.groups = groups;
+  const hasPersonal = Object.values(schedules).some(week => Object.values(week).some(day => day.some(lesson => lesson.subject || lesson.room || lesson.teacher)));
+  if (result.activeGroup !== 'personal' && !groups.some(group => group.id === result.activeGroup)) result.activeGroup = hasPersonal ? 'personal' : presetId;
   delete result.week;
   delete result.counts;
   delete result.address;
   delete result.travel;
-  result.version = 2;
+  result.version = 3;
   return result;
 }
 let stored;
@@ -64,7 +137,8 @@ const initialView = dayIndex(initialDate) === 6 ? addDays(initialDate, 1) : init
 let selectedMonday = monday(initialView);
 let selectedDay = dayIndex(initialView);
 function selectedDate() { return addDays(selectedMonday, selectedDay); }
-function selectedLessons() { return data.schedules[weekType(selectedDate())][selectedDay]; }
+function activeGroup() { return data.groups.find(group => group.id === data.activeGroup); }
+function selectedLessons() { return (activeGroup()?.schedules || data.schedules)[weekType(selectedDate())][selectedDay]; }
 function dateLabel(date) {
   return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(date);
 }
@@ -84,6 +158,108 @@ function dayTitle(date) {
 function save() {
   try { localStorage.setItem('para', JSON.stringify(data)); }
   catch { $('status').textContent = 'Не удалось сохранить данные в браузере.'; }
+}
+function renderGroups() {
+  const options = [{ id: 'personal', name: 'Личное расписание' }, ...data.groups];
+  $('group-select').replaceChildren(...options.map(group => {
+    const option = document.createElement('option');
+    option.value = group.id;
+    option.textContent = group.name;
+    return option;
+  }));
+  $('group-select').value = data.activeGroup;
+  $('schedule-title').textContent = activeGroup() ? `Расписание ${activeGroup().name}` : 'Моё расписание';
+}
+function chooseGroup(id) {
+  data.activeGroup = id;
+  $('share-panel').hidden = true;
+  $('group-status').textContent = '';
+  renderGroups(); render(); save();
+}
+function addGroup(name, schedules = normalizeSchedules(), sharedName = '') {
+  const id = `group-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const group = { id, name, sharedName, schedules };
+  data.groups.push(group);
+  chooseGroup(id);
+  return group;
+}
+function groupByName(name) {
+  return data.groups.find(group => group.name.toLocaleLowerCase('ru') === name.toLocaleLowerCase('ru'));
+}
+function uniqueGroupName(name) {
+  if (!groupByName(name)) return name;
+  let number = 2;
+  while (groupByName(`${name.slice(0, 32)} (${number})`)) number++;
+  return `${name.slice(0, 32)} (${number})`;
+}
+function bytesToBase64(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function base64ToBytes(value) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value) || value.length > 150000) throw new Error('Invalid link');
+  return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+}
+async function readSharedBytes(stream) {
+  const reader = stream.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 100000) { await reader.cancel(); throw new Error('Schedule too large'); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+async function encodeGroup(group) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, name: group.name, schedules: group.schedules }));
+  if (typeof CompressionStream === 'function') {
+    const compressed = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+    return `z.${bytesToBase64(await readSharedBytes(compressed))}`;
+  }
+  return `b.${bytesToBase64(bytes)}`;
+}
+async function decodeGroup(value) {
+  const [format, payload, extra] = value.split('.');
+  if (extra || !payload || !['z', 'b'].includes(format)) throw new Error('Invalid format');
+  let bytes = base64ToBytes(payload);
+  if (format === 'z') bytes = await readSharedBytes(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')));
+  if (bytes.byteLength > 100000) throw new Error('Schedule too large');
+  const shared = JSON.parse(new TextDecoder().decode(bytes));
+  const name = cleanGroupName(shared?.name);
+  if (shared?.v !== 1 || !name || !shared.schedules?.above || !shared.schedules?.below) throw new Error('Invalid schedule');
+  return { name, schedules: normalizeSchedules(shared.schedules) };
+}
+async function shareGroup() {
+  const group = activeGroup() || { name: 'Личное расписание', schedules: data.schedules };
+  const url = new URL(location.href);
+  url.search = '';
+  const standardPreset = group.id === presetId && JSON.stringify(group.schedules) === JSON.stringify(makePresetSchedules());
+  url.hash = standardPreset ? `group=${presetId}` : `schedule=${await encodeGroup(group)}`;
+  $('share-link').value = url.href;
+  $('group-form').hidden = true;
+  $('share-panel').hidden = false;
+  $('share-status').textContent = '';
+}
+async function importSharedGroup() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  try {
+    let shared;
+    if (hash.get('group') === presetId) shared = { name: presetName, schedules: makePresetSchedules() };
+    else if (hash.has('schedule')) shared = await decodeGroup(hash.get('schedule'));
+    else return;
+    const existing = data.groups.find(group => (group.name === shared.name || group.sharedName === shared.name) && JSON.stringify(group.schedules) === JSON.stringify(shared.schedules));
+    if (existing) chooseGroup(existing.id);
+    else addGroup(uniqueGroupName(shared.name), shared.schedules, shared.name);
+    $('group-status').textContent = 'Расписание по ссылке сохранено.';
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch { $('group-status').textContent = 'Не удалось открыть расписание по ссылке.'; }
 }
 function availableClasses(lessons) {
   return lessons.flatMap((lesson, index) => lesson.kind === 'class' && lesson.subject.trim() ? [{ ...lesson, index }] : []);
@@ -161,6 +337,25 @@ function renderRows() {
         fields.append(input);
       }
       content.append(fields);
+      const details = document.createElement('details');
+      details.className = 'lesson-details';
+      const detailsLabel = document.createElement('summary');
+      function updateDetails() {
+        detailsLabel.textContent = [lesson.type, lesson.teacher].filter(Boolean).join(' · ') || 'Преподаватель и тип занятия';
+      }
+      updateDetails();
+      details.append(detailsLabel);
+      const extraFields = document.createElement('div');
+      extraFields.className = 'extra-fields';
+      for (const [field, placeholder, limit] of [['teacher', 'Преподаватель', 80], ['type', 'Тип занятия', 40]]) {
+        const input = document.createElement('input');
+        input.placeholder = placeholder; input.maxLength = limit; input.value = lesson[field];
+        input.setAttribute('aria-label', `${placeholder}, ${index + 1} пара`);
+        input.oninput = () => { lesson[field] = input.value.trim(); updateDetails(); save(); };
+        extraFields.append(input);
+      }
+      details.append(extraFields);
+      content.append(details);
     } else {
       const note = document.createElement('p');
       note.className = 'slot-message';
@@ -173,7 +368,7 @@ function renderRows() {
       remove.className = 'remove-class'; remove.textContent = 'Убрать слот';
       remove.setAttribute('aria-label', `Убрать ${index + 1} слот`);
       remove.onclick = () => {
-        if ((lesson.subject || lesson.room) && !confirm('Удалить последний слот вместе с предметом и аудиторией?')) return;
+        if ((lesson.subject || lesson.room || lesson.teacher || lesson.type) && !confirm('Удалить последний слот вместе с данными о занятии?')) return;
         lessons.pop(); save(); renderRows(); digest();
       };
       content.append(remove);
@@ -190,20 +385,51 @@ function digest() {
   const relative = relativeDate(date);
   $('greeting').textContent = relative === dateLabel(date) ? 'План на день' : `План · ${relative.toLowerCase()}`;
   $('plan-date').textContent = `${dayNames[selectedDay]}, ${dateLabel(date)} · ${weekNames[weekType(date)]}`;
-  $('summary').textContent = classes.length ? classes.map(lesson => `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}${lesson.room ? ' · ауд. ' + lesson.room : ''}`).join('\n') : 'На выбранный день занятий нет.';
+  $('summary').textContent = classes.length ? classes.map(lesson => `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}${lesson.room ? ' · ' + (/^\d/.test(lesson.room) ? 'ауд. ' : '') + lesson.room : ''}`).join('\n') : 'На выбранный день занятий нет.';
   const duration = Number(data.journeyMinutes);
   const validDuration = Number.isInteger(duration) && duration >= 1 && duration <= 360;
-  const target = classes[0];
+  const target = classes.find(lesson => !/^дистант/i.test(lesson.room.trim()));
   if (target && validDuration) {
     const leave = departureFor(date, target.index, duration);
     $('leave').textContent = leave.time;
     $('leave-status').textContent = '';
   } else {
     $('leave').textContent = '—';
-    $('leave-status').textContent = classes.length ? 'Укажите время в пути.' : 'Нет занятий';
+    $('leave-status').textContent = target ? 'Укажите время в пути.' : classes.length ? 'Занятия дистанционно' : 'Нет занятий';
   }
 }
 function render() { renderHeader(); renderRows(); digest(); }
+$('group-select').onchange = () => chooseGroup($('group-select').value);
+$('create-group').onclick = () => {
+  $('group-form').hidden = false;
+  $('share-panel').hidden = true;
+  $('group-name').value = '';
+  $('group-name').focus();
+};
+$('cancel-group').onclick = () => { $('group-form').hidden = true; $('create-group').focus(); };
+$('group-form').onsubmit = event => {
+  event.preventDefault();
+  const name = cleanGroupName($('group-name').value);
+  if (!name) { $('group-status').textContent = 'Введите название группы.'; return; }
+  if (groupByName(name)) { $('group-status').textContent = 'Группа с таким названием уже есть.'; return; }
+  addGroup(name);
+  $('group-form').hidden = true;
+  $('group-status').textContent = 'Группа создана. Заполните расписание.';
+};
+$('share-group').onclick = async () => {
+  try { await shareGroup(); }
+  catch { $('group-status').textContent = 'Не удалось создать ссылку. Попробуйте ещё раз.'; }
+};
+$('close-share').onclick = () => { $('share-panel').hidden = true; };
+$('copy-share').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('share-link').value);
+    $('share-status').textContent = 'Ссылка скопирована.';
+  } catch {
+    $('share-link').focus(); $('share-link').select();
+    $('share-status').textContent = 'Скопируйте выделенную ссылку вручную.';
+  }
+};
 $('add-class').onclick = () => {
   const lessons = selectedLessons();
   if (lessons.length < slots.length) { lessons.push(blankLesson()); save(); renderRows(); digest(); }
@@ -276,7 +502,8 @@ function updateClock() {
   $('clock').dateTime = now.toISOString();
   $('date').textContent = dateFormatter.format(now);
 }
-render(); save(); updateClock(); loadWeather();
+renderGroups(); render(); save(); updateClock(); loadWeather();
+if (typeof location !== 'undefined' && location.hash) importSharedGroup();
 setInterval(updateClock, 1000);
 setInterval(() => { renderHeader(); digest(); }, 60000);
 setInterval(loadWeather, 15 * 60000);
