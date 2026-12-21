@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const dayNames = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-const slots = ['08:30', '10:10', '12:10', '13:50', '15:30'];
-const ends = ['10:00', '11:40', '13:40', '15:20', '17:00'];
+const slots = ['08:30', '10:10', '12:20', '14:00', '15:40', '17:20', '19:00'];
+const ends = ['10:00', '11:40', '13:50', '15:30', '17:10', '18:50', '20:30'];
 const timezone = 'Europe/Samara';
 const DAY = 86400000;
 const weekNames = { above: 'Над чертой', below: 'Под чертой' };
@@ -75,6 +75,12 @@ function relativeDate(date) {
   if (distance === -1) return 'Вчера';
   return dateLabel(date);
 }
+function dayTitle(date) {
+  const label = `${dayNames[dayIndex(date)]}, ${dateLabel(date)}`;
+  const relative = relativeDate(date);
+  if (relative !== dateLabel(date)) return `${relative} · ${label}`;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 function save() {
   try { localStorage.setItem('para', JSON.stringify(data)); }
   catch { $('status').textContent = 'Не удалось сохранить данные в браузере.'; }
@@ -112,7 +118,7 @@ function renderHeader() {
     button.onclick = () => { selectedDay = day; render(); };
     return button;
   }));
-  $('selected-day').textContent = `${relativeDate(selectedDate())} · ${dayNames[selectedDay]}, ${dateLabel(selectedDate())}`;
+  $('selected-day').textContent = dayTitle(selectedDate());
 }
 function renderRows() {
   const lessons = selectedLessons();
@@ -176,27 +182,25 @@ function renderRows() {
   });
   $('rows').replaceChildren(...rows);
   $('add-class').disabled = lessons.length >= slots.length;
-  $('add-class').textContent = lessons.length >= slots.length ? 'Добавлены все 5 слотов' : '＋ Добавить слот пары';
+  $('add-class').textContent = lessons.length >= slots.length ? `Добавлены все ${slots.length} слотов` : '＋ Добавить слот пары';
 }
 function digest() {
   const date = selectedDate();
   const classes = availableClasses(selectedLessons());
-  $('greeting').textContent = `План · ${relativeDate(date).toLowerCase()}`;
+  const relative = relativeDate(date);
+  $('greeting').textContent = relative === dateLabel(date) ? 'План на день' : `План · ${relative.toLowerCase()}`;
   $('plan-date').textContent = `${dayNames[selectedDay]}, ${dateLabel(date)} · ${weekNames[weekType(date)]}`;
-  $('summary').textContent = classes.length ? classes.map(lesson => `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}${lesson.room ? ' · ауд. ' + lesson.room : ''}`).join(' / ') : 'На выбранный день занятий нет. Добавьте предмет в слот со статусом «Пара».';
+  $('summary').textContent = classes.length ? classes.map(lesson => `${lesson.index + 1} пара · ${slots[lesson.index]} · ${lesson.subject}${lesson.room ? ' · ауд. ' + lesson.room : ''}`).join('\n') : 'На выбранный день занятий нет.';
   const duration = Number(data.journeyMinutes);
   const validDuration = Number.isInteger(duration) && duration >= 1 && duration <= 360;
-  $('travel').textContent = validDuration ? `${duration} мин` : '—';
   const target = classes[0];
   if (target && validDuration) {
     const leave = departureFor(date, target.index, duration);
     $('leave').textContent = leave.time;
-    $('leave-date').textContent = `${relativeDate(leave.date)}, ${dateLabel(leave.date)}`;
-    $('departure-note').textContent = `К ${target.index + 1} паре в ${slots[target.index]} · ${target.subject} · запас 15 минут`;
+    $('leave-status').textContent = '';
   } else {
     $('leave').textContent = '—';
-    $('leave-date').textContent = relativeDate(date);
-    $('departure-note').textContent = classes.length ? 'Укажите время в пути, чтобы рассчитать выход.' : 'Для расчёта выхода добавьте занятие на выбранный день.';
+    $('leave-status').textContent = classes.length ? 'Укажите время в пути.' : 'Нет занятий';
   }
 }
 function render() { renderHeader(); renderRows(); digest(); }

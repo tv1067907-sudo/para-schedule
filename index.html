@@ -54,14 +54,14 @@
     .logo span { font-size: 14px; color: var(--muted); margin-left: 18px; font-weight: 400; }
     .header-actions { display: flex; align-items: center; gap: 18px; }
     .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); min-height: 44px; font-size: 14px; white-space: nowrap; }
-    main { max-width: 1180px; margin: 40px auto; padding: 0 24px; }
+    main { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
     small, .muted { color: var(--muted); }
     small { font-size: 14px; }
     h1 { font-size: 44px; margin: 10px 0; letter-spacing: -1px; }
     h2 { font-size: 20px; }
-    .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin: 24px 0; }
     .hero { background: var(--hero); }
+    .hero h2 { margin: 0 0 12px; font-size: 24px; }
     .stats { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin-top: 24px; }
     .stats > div { min-width: 0; padding: 16px; background: var(--stat); border-radius: 12px; }
     .stats small { display: block; }
@@ -85,15 +85,19 @@
     #add-class { margin-top: 18px; }
     .schedule-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .slots-note { font-size: 13px; line-height: 1.6; }
-    .journey-note { font-size: 14px; line-height: 1.6; }
-    #status { font-size: 14px; color: var(--error); }
+    .journey-label { margin: 0; color: var(--muted); font-size: 14px; }
+    .journey-value { display: flex; align-items: center; gap: 7px; margin: 8px 0; }
+    .journey-value input { font-size: 24px; font-weight: 700; padding: 7px 10px; }
+    .journey-unit { font-weight: 600; }
+    #journey-help, #leave-status, #departure-note { line-height: 1.5; }
+    #status { font-size: 13px; color: var(--error); margin: 6px 0 0; }
+    #status:empty, #leave-status:empty { display: none; }
     footer { font-size: 13px; color: var(--muted); padding: 20px 0; }
     .date-time { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .clock { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
     .clock time { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--accent); }
     .clock-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
     @media (max-width: 800px) {
-      .grid { grid-template-columns: 1fr; gap: 0; }
       h1 { font-size: 32px; }
       main { margin: 24px auto; padding: 0 14px; }
       .card { padding: 18px; }
@@ -142,9 +146,14 @@
     .slot-message { color: var(--muted); margin: 0; padding: 12px 0; font-size: 14px; }
     .lesson-gap .lesson-time { border-color: var(--accent); }
     .lesson-none { opacity: .8; }
-    #plan-date { font-size: 14px; }
-    #leave-date { font-weight: 600; }
+    #plan-date { font-size: 18px; font-weight: 600; margin: 12px 0; }
+    #summary { font-size: 20px; font-weight: 500; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; margin: 12px 0 0; }
+    #departure-note { font-weight: 600; }
     @media (max-width: 600px) {
+      #plan-date { font-size: 16px; }
+      #summary { font-size: 18px; }
+      .stats > div { padding: 12px; }
+      .journey-value input { font-size: 22px; padding: 7px 5px; }
       .lesson-row { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
       .lesson-fields { grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; }
       .lesson-fields input { padding: 12px 8px; }
@@ -177,18 +186,20 @@
     </div>
     <h1>Твой день в порядке.</h1>
     <p class="muted">Пары, погода и дорога — всё в одном месте.</p>
-    <div class="grid">
-      <section>
+    <section>
         <div class="card hero">
-          <small>ПЛАН ВЫБРАННОГО ДНЯ</small>
           <h2 id="greeting">План на день</h2><p id="plan-date" class="muted"></p>
           <p id="summary">Добавь предметы в расписание, чтобы спланировать утро.</p>
           <div class="stats">
             <div><small>Погода в Ижевске · сейчас</small><b id="weather">Загрузка…</b><small id="weather-condition"></small><small id="weather-detail">Загружаем прогноз…</small></div>
-            <div><small>В пути · задано вами</small><b id="travel">—</b></div>
-            <div><small>Выйти в</small><b id="leave">—</b><small id="leave-date"></small></div>
+            <div>
+              <label class="journey-label" for="journey">В пути</label>
+              <div class="journey-value"><input id="journey" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="45" aria-label="Время дороги в минутах" aria-describedby="journey-help status"><span class="journey-unit">мин</span></div>
+              <small id="journey-help">Укажи привычное время до вуза.</small>
+              <p id="status" aria-live="polite"></p>
+            </div>
+            <div><small>Выйти в</small><b id="leave">—</b><small id="departure-note">Запас 15 минут</small><small id="leave-status" aria-live="polite"></small></div>
           </div>
-          <p><small id="departure-note">Время выхода включает запас 15 минут.</small></p>
         </div>
         <div class="card">
           <div class="schedule-heading"><h2>Моё расписание</h2><small>Сохраняется автоматически</small></div>
@@ -206,22 +217,11 @@
           <h3 id="selected-day" class="selected-day"></h3>
           <div id="rows" class="lesson-list"></div>
           <button id="add-class" type="button" class="primary">＋ Добавить слот пары</button>
-          <p class="muted slots-note">Нажмите на номер пары, чтобы выбрать «Пара», «Окно» или «Нет пары». Расписания над чертой и под чертой сохраняются отдельно и повторяются каждые две недели.</p><p class="muted slots-note">Фиксированные учебные слоты: 08:30–10:00, 10:10–11:40, 12:10–13:40, 13:50–15:20, 15:30–17:00. Уточните звонки своего факультета.</p>
+          <p class="muted slots-note">Нажмите на номер пары, чтобы выбрать «Пара», «Окно» или «Нет пары». Расписания над чертой и под чертой сохраняются отдельно и повторяются каждые две недели.</p><p class="muted slots-note">Обед: 11:40–12:20 (40 минут). Остальные перерывы — 10 минут. Можно добавить до 7 пар.</p>
         </div>
-      </section>
-      <aside>
-        <div class="card">
-          <small>ИжГТУ</small>
-          <h2>Когда выходить</h2>
-          <p class="muted journey-note">Выход рассчитывается к первой заполненной паре выбранного дня.</p><label for="journey">Сколько минут занимает дорога?</label>
-          <input id="journey" type="number" min="1" max="360" step="1" placeholder="Например, 45" aria-describedby="journey-help status">
-          <p id="journey-help" class="muted journey-note">Укажи привычное время в пути до университета. Добавим 15 минут запаса. Пустые предметы, «Окно» и «Нет пары» пропускаются.</p>
-          <p id="status" aria-live="polite"></p>
-        </div>
-      </aside>
-    </div>
+    </section>
     <footer>Пара · Учись спокойно. Расписание и настройки хранятся в этом браузере.</footer>
   </main>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
